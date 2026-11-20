@@ -9,8 +9,8 @@ epochs = 300
 batch_size = 256
 lr = 1e-3
 # decoder size: hidden units of the dense layer and channels of the conv layers
-# (old default 256 / 32,16,8; here about twice as large, to test if size limits the error)
-sizes = {"n_hidden": 512, "c0": 64, "c1": 32, "c2": 16}
+# (512 / 64,32,16 gave the same error as this, see experiments.csv -> small decoder kept)
+sizes = {"n_hidden": 256, "c0": 32, "c1": 16, "c2": 8}
 ckpt_file = os.path.join(results_dir, "best_model.pt")
 
 torch.manual_seed(seed)
