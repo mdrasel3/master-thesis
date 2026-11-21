@@ -13,8 +13,9 @@ t = np.arange(n_times) * 2
 
 print("training runs", n, "| validation", len(validation), "| test", len(test))
 print("Y", Y.shape, "\nmax", Y.max(), "\nmin", Y.min())
-print("zero percentage", f"{zero:.2f * 100}", "%")
+
 zero = (Y == 0).mean().round(3)
+print("zero percentage", f"{zero * 100:.2f}", "%")
 print("scaled input params: \n min", P.min(axis=0), "\n max", P.max(axis=0))
 
 run_max = Y.max(axis=(1, 2, 3))
