@@ -18,3 +18,4 @@ __pycache__/
 bnn/simple_bnn/
 PODI_output_files/
 CLAUDE.md
+log/
