@@ -43,7 +43,7 @@ The parameter-generation script uses:
 | `cp` | Hpecific heat scaling | 90%-110% of 1.0 | - |
 | `em` | Emissivity | 90%-100% of 0.96 | - |
 
-The distributions are sampled with a five-dimensional Sobol sequence, producing `input_space_samples_500.h5`.
+The distributions are sampled with a five-dimensional Sobol sequence, producing `input_space_sobol_samples_500.h5`.
 
 ## Requirements
 
@@ -101,7 +101,7 @@ data_raw/data_npy_HRRPUV_slice_PBY=0.04/
 python input_space_sampling.py
 ```
 
-This creates `input_space_samples_500.h5`.
+This creates `input_space_sobol_samples_500.h5`.
 
 ### 2. Convert simulation slices to HDF5
 

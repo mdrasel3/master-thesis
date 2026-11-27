@@ -5,7 +5,7 @@ import os
 
 # settings
 data_root = "data_raw/data_npy_HRRPUV_slice_PBY=0.04"
-param_file = "input_space_samples_500.h5"
+param_file = "input_space_sobol_samples_500.h5"
 out_file = "hrrpuv_data_500_runs_float32.h5"
 run_start = 1
 run_end = 500
