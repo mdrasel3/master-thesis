@@ -20,7 +20,7 @@ print("device", device)
 train, validation, test = split_runs()
 P_train, Y_train = load_runs(train)
 P_val, Y_val = load_runs(validation)
-s = fit_scale(Y_train)
+v_min, v_max = fit_min_max(Y_train)
 t = np.arange(n_times) / (n_times - 1)
 
 
@@ -28,7 +28,7 @@ t = np.arange(n_times) / (n_times - 1)
 def make_pairs(P, Y):
     n = len(P)
     X = np.concatenate([np.repeat(P, n_times, axis=0), np.tile(t, n)[:, None]], axis=1)
-    T = to_scaled(Y, s).reshape(n * n_times, 1, 28, 70)
+    T = to_scaled(Y, v_min, v_max).reshape(n * n_times, 1, 28, 70)
     return torch.tensor(X, dtype=torch.float32, device=device), torch.tensor(T, dtype=torch.float32, device=device)
 
 
@@ -66,7 +66,8 @@ for epoch in range(1, epochs + 1):
 
     if val_loss < best:
         best, best_epoch = val_loss, epoch
-        torch.save({"model": model.state_dict(), "s": s, "train": train, "validation": validation, "test": test,
+        torch.save({"model": model.state_dict(), "s": (v_min, v_max),
+                    "train": train, "validation": validation, "test": test,
                     "n_train": n_train, "seed": seed, "epochs": epochs, "lr": lr, "batch_size": batch_size,
                     "best_epoch": best_epoch, "sizes": sizes}, ckpt_file)
     if epoch % 10 == 0 or epoch == 1:
