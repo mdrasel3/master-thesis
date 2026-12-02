@@ -11,8 +11,12 @@ class Decoder(nn.Module):
         self.fc = nn.Sequential(
             nn.Linear(n_input, n_hidden), nn.ReLU(),
             nn.Linear(n_hidden, c0 * 7 * 35), nn.ReLU())
-        self.up1 = nn.ConvTranspose2d(c0, c1, kernel_size=4, stride=2, padding=1)   # 7x35 -> 14x70
-        self.up2 = nn.ConvTranspose2d(c1, c2, kernel_size=(4, 3), stride=(2, 1), padding=(1, 1))  # 14x70 -> 28x70
+        self.up1 = nn.ConvTranspose2d(
+            c0, c1, kernel_size=4, stride=2, padding=1
+        )   # 7x35 -> 14x70
+        self.up2 = nn.ConvTranspose2d(
+            c1, c2, kernel_size=(4, 3), stride=(2, 1), padding=(1, 1)
+        )  # 14x70 -> 28x70
         self.out = nn.Conv2d(c2, 1, kernel_size=3, padding=1)
         self.act = nn.ReLU()
 

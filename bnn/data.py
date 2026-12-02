@@ -92,9 +92,24 @@ def to_scaled(Y: np.ndarray, v_min: float, v_max: float) -> np.ndarray:
     return (Y - v_min) / (v_max - v_min)
 
 
-def to_physical(Z: np.ndarray, bounds: tuple[float, float]) -> np.ndarray:
-    v_min, v_max = bounds
-    return Z * (v_max - v_min) + v_min
+def to_physical(Z: np.ndarray, scaling) -> np.ndarray:
+    """
+    Undo the output scaling recorded in a checkpoint (meta["scaling"]), so every
+    checkpoint is converted with the scaling it was trained with, not today's.
+      {"method": "minmax", "v_min", "v_max"}  current scaling (since 0f33f07)
+      {"method": "log1p", "s"}                old scaling log1p(max(Y,0)) / s
+    Bare values from checkpoints without meta: float s -> log1p, (v_min, v_max) -> minmax.
+    """
+    if isinstance(scaling, (int, float)):
+        scaling = {"method": "log1p", "s": float(scaling)}
+    elif isinstance(scaling, (tuple, list)):
+        scaling = {"method": "minmax", "v_min": scaling[0], "v_max": scaling[1]}
+    method = scaling.get("method")
+    if method == "minmax":
+        return Z * (scaling["v_max"] - scaling["v_min"]) + scaling["v_min"]
+    if method == "log1p":
+        return np.expm1(np.maximum(Z, 0) * scaling["s"])
+    raise ValueError(f"unknown output scaling method {method!r}; add it to to_physical in data.py")
 
 
 # plot one (28, 70) field: x (28 cells) horizontal, z (70 cells) vertical, 4 cm cells
@@ -108,8 +123,9 @@ def show_field(ax, field, **kw):
     return im
 
 
-# experiment log: one row per evaluated model, with the git commit it ran on
-log_cols = ["date", "commit", "model", "n_train", "n_validation", "n_test", "seed", "epochs", "lr", "batch_size", "best_epoch"] + \
+# experiment log: one row per evaluated model, with the git commit it was trained on;
+# run_id = folder in results/runs/ that holds the checkpoint, config and plots of that row
+log_cols = ["date", "commit", "run_id", "model", "n_train", "n_validation", "n_test", "seed", "epochs", "lr", "batch_size", "best_epoch"] + \
            [s + "_" + k for s in ("val", "test") for k in ("rel_l2_mean", "rel_l2_max", "mse", "rmse", "mae", "r2")]
 
 
@@ -128,16 +144,25 @@ def add_metrics(row, name, res):
 
 
 def log_experiment(row):
-    row = dict(row, date=datetime.datetime.now().strftime("%Y-%m-%d %H:%M"), commit=git_version())
-    new = not os.path.exists(log_file)
-    if not new:
+    # row["commit"] (the training commit) wins over the commit at evaluation time
+    row = {"date": datetime.datetime.now().strftime("%Y-%m-%d %H:%M"), "commit": git_version(), **row}
+    cols = log_cols
+    if os.path.exists(log_file):
         with open(log_file, newline="") as f:
-            header = next(csv.reader(f), None)
-        if header != log_cols:
-            raise RuntimeError(f"{log_file} has a different header than log_cols; migrate the file before logging")
+            r = csv.DictReader(f)
+            header, rows = r.fieldnames or [], list(r)
+        # columns added to log_cols later: rewrite the file with the union, old rows keep their values
+        cols = log_cols + [c for c in header if c not in log_cols]
+        if header != cols:
+            with open(log_file, "w", newline="") as f:
+                w = csv.DictWriter(f, fieldnames=cols, restval="")
+                w.writeheader()
+                w.writerows(rows)
+            print("migrated", os.path.basename(log_file), "header:", len(rows), "rows kept")
+    new = not os.path.exists(log_file)
     with open(log_file, "a", newline="") as f:
-        w = csv.DictWriter(f, fieldnames=log_cols, restval="")
+        w = csv.DictWriter(f, fieldnames=cols, restval="", extrasaction="ignore")
         if new:
             w.writeheader()
         w.writerow(row)
-    print("logged to", os.path.basename(log_file), "commit", row["commit"])
+    print("logged to", os.path.basename(log_file), "commit", row["commit"], "run", row.get("run_id", ""))
