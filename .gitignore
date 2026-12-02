@@ -9,6 +9,7 @@ data_raw/
 
 # outputs that the scripts regenerate
 bnn/results/
+bnn_surrogate_results/
 *.pt
 __pycache__/
 *.pyc
