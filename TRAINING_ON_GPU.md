@@ -17,7 +17,7 @@ Why move: on the CPU laptop one epoch takes ~37 s (300 epochs ≈ 3 h), and the 
 
 | what | where | how to get it |
 |---|---|---|
-| the repo, branch `dev` | anywhere, e.g. `...\Master_THESIS\Code` | `git pull` (step 2) |
+| the repo, branch `bnn-surrogate` | anywhere, e.g. `...\Master_THESIS\Code` | step 2 |
 | `hrrpuv_data_500_runs_float32.h5` (396 MB) | directly in `Code/` | git-ignored. Probably already there from the deterministic `bnn/train.py` runs (same file). Otherwise copy it by USB stick / cloud drive. |
 | Python env with CUDA torch | your existing venv from the deterministic runs | step 3 checks it |
 | `bnn/split.json` | `Code/bnn/` | comes with git |
@@ -31,17 +31,22 @@ Check the data file is the same as on the CPU laptop (optional, but cheap):
 
 ## 2. Get the current code
 
-In `Code/` (the folder that contains `bnn_surrogate.py`'s git repo):
+The code is on the GitHub branch **`bnn-surrogate`**. It holds the CPU laptop's `dev`, which was not
+pushed to `dev` because GitHub's `dev` has the 2026-11-20 deletions of `PODI.py` and
+`input_space_samples_500.h5` that are not merged yet.
+
+In `Code/` (the git repo that contains `bnn_surrogate.py`):
 
 ```powershell
-git status                 # should be clean; commit or stash local changes first
+git status                       # should be clean; commit or stash local changes first
 git fetch origin
-git checkout dev
-git pull origin dev
-git log --oneline -3       # the top commit must be the same as on the CPU laptop
+git checkout bnn-surrogate       # creates the local branch from origin/bnn-surrogate
+git pull origin bnn-surrogate    # later updates
+git log --oneline -3             # the top commit must be the same as on the CPU laptop
 ```
 
-No repo there yet? `git clone https://github.com/mdrasel3/master-thesis.git`, then `git checkout dev`.
+No repo there yet? Run `git clone https://github.com/mdrasel3/master-thesis.git`, then
+`git checkout bnn-surrogate`.
 
 ## 3. Check the environment
 
