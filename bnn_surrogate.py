@@ -130,8 +130,11 @@ class Tee:
         self.file = open(path, "a", encoding="utf-8")
 
     def write(self, s):
+        # flush every write: if the process is killed (out of memory, closed laptop) the log on disk is
+        # still complete up to the last line instead of empty
         self.console.write(s)
         self.file.write(s)
+        self.file.flush()
 
     def flush(self):
         self.console.flush()
@@ -422,8 +425,20 @@ if TRAIN:
             "data": {"file": os.path.basename(H5_FILE), "bytes": os.stat(H5_FILE).st_size,
                      "modified": datetime.datetime.fromtimestamp(os.stat(H5_FILE).st_mtime).isoformat(timespec="seconds")},
             "best_epoch": None, "best_val_nll": None}
-    with open(os.path.join(run_dir, "config.json"), "w") as f:
-        json.dump(meta, f, indent=1)
+
+    def save_progress():
+        # config.json (with the current best_epoch) and loss_history.csv are rewritten at every validation
+        # step, not only at the end: a killed run then keeps everything up to its last validation, and
+        # cells 5-9 can be run on it with TRAIN = False
+        with open(os.path.join(run_dir, "config.json"), "w") as f:
+            json.dump(meta, f, indent=1)
+        if history:
+            with open(os.path.join(run_dir, "loss_history.csv"), "w", newline="") as f:
+                w = csv.DictWriter(f, fieldnames=list(history[0]))
+                w.writeheader()
+                w.writerows(history)
+
+    save_progress()
 
     opt = torch.optim.Adam(model.parameters(), lr=LR)
     best = float("inf")
@@ -463,17 +478,14 @@ if TRAIN:
                   f"KL/N {row['kl_per_n']:9.2f} | val NLL/cell {row['val_nll']:8.3f} | "
                   f"val RMSE {row['val_rmse']:7.1f} kW/m3 | best epoch {meta['best_epoch']} | {row['seconds']:.0f}s")
         history.append(row)
+        if not np.isnan(row["val_nll"]):
+            save_progress()
 
     if meta["best_epoch"] is None:   # beta never reached 1 (KL_ANNEAL_EPOCHS > EPOCHS): keep the last model
         print("warning: beta never reached 1, saving the last epoch")
         meta["best_epoch"], meta["best_val_nll"] = EPOCHS, history[-1]["val_nll"]
         torch.save({"model": model.state_dict(), "meta": meta}, ckpt_file)
-    with open(os.path.join(run_dir, "config.json"), "w") as f:
-        json.dump(meta, f, indent=1)            # again, now with best_epoch
-    with open(os.path.join(run_dir, "loss_history.csv"), "w", newline="") as f:
-        w = csv.DictWriter(f, fieldnames=list(history[0]))
-        w.writeheader()
-        w.writerows(history)
+    save_progress()                             # final version, with best_epoch
     del X_tr, Y_tr, Y_val, X_va, Y_va
     # restore the best checkpoint, as Farzad's PTC script does, so everything below uses the selected model
     ckpt = torch.load(ckpt_file, map_location=device, weights_only=False)
